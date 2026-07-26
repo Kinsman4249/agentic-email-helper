@@ -38,6 +38,17 @@ if ! command -v curl >/dev/null 2>&1; then
   exit 1
 fi
 
+# When run via `curl | bash`, this script's own bytes occupy stdin, so a
+# plain `read` gets EOF instead of keyboard input. Every `read` below is
+# redirected from /dev/tty instead, so prompts work whether the script is
+# piped in or run from a local file.
+if [ ! -r /dev/tty ]; then
+  echo "error: no controlling terminal (/dev/tty) available to read prompts from." >&2
+  echo "Download the script and run it directly instead of piping into bash:" >&2
+  echo "  curl -fsSL $RAW_BASE_URL/install.sh -o install.sh && bash install.sh" >&2
+  exit 1
+fi
+
 mkdir -p "$BIN_DIR" "$CONFIG_DIR"
 
 HAVE_SECRET_TOOL=0
@@ -57,17 +68,17 @@ echo
 # shellcheck source=/dev/null
 [ -f "$CONFIG_FILE" ] && source "$CONFIG_FILE"
 
-read -r -p "Sender email (must be a verified sender in SMTP2GO) [${FROM_EMAIL:-}]: " input
+read -r -p "Sender email (must be a verified sender in SMTP2GO) [${FROM_EMAIL:-}]: " input < /dev/tty
 FROM_EMAIL="${input:-${FROM_EMAIL:-}}"
 : "${FROM_EMAIL:?a sender email is required}"
 
-read -r -p "Sender display name [${FROM_NAME:-Agentic Email Helper}]: " input
+read -r -p "Sender display name [${FROM_NAME:-Agentic Email Helper}]: " input < /dev/tty
 FROM_NAME="${input:-${FROM_NAME:-Agentic Email Helper}}"
 
 # Sane first-run default: your own git identity email, if git knows one and
 # no value was already stored from a previous run of this installer.
 DEFAULT_TO_EMAIL="${TO_EMAIL:-$(git config --get user.email 2>/dev/null || true)}"
-read -r -p "Recipient email (where notifications get sent) [${DEFAULT_TO_EMAIL:-}]: " input
+read -r -p "Recipient email (where notifications get sent) [${DEFAULT_TO_EMAIL:-}]: " input < /dev/tty
 TO_EMAIL="${input:-${DEFAULT_TO_EMAIL:-}}"
 : "${TO_EMAIL:?a recipient email is required}"
 
@@ -81,7 +92,7 @@ echo "Wrote $CONFIG_FILE"
 echo
 
 # --- Secret: SMTP2GO API key ---
-read -r -s -p "SMTP2GO API key (input hidden, leave blank to keep existing): " API_KEY
+read -r -s -p "SMTP2GO API key (input hidden, leave blank to keep existing): " API_KEY < /dev/tty
 echo
 if [ -n "$API_KEY" ]; then
   if [ "$HAVE_SECRET_TOOL" = "1" ]; then
