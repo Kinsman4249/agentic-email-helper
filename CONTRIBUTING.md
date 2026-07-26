@@ -1,4 +1,4 @@
-# Contributing to <PROJECT_NAME>
+# Contributing to agentic-email-helper
 
 Thanks for considering a contribution! This is a small project and the process is intentionally lightweight.
 
@@ -20,7 +20,10 @@ Open an issue using the **Feature request** template. Describe the use case befo
 
 1. **Fork** the repo and create a feature branch (`git checkout -b feat/short-description`).
 2. **Make your change.** Keep changes focused - one logical change per PR.
-3. **Test it.** See `<TESTING_INSTRUCTIONS>` in the README for how to verify your change locally.
+3. **Test it.** Run `bash -n install.sh bin/agentic-email` to catch syntax
+   errors, then run `./install.sh` in a scratch `$HOME` (or a container) and
+   confirm `agentic-email "Test" "Body"` sends and, separately, that
+   `--debug` output never contains the raw API key.
 4. **Lint it.** Run any project-specific linters or formatters before pushing.
 5. **Update documentation.** If your change alters user-visible behavior, update the README and any relevant docs (`docs/`, add a new numbered entry to `CHANGELOG.md` under the current round, etc.).
 6. **Open a PR** against `main`. Fill in the PR template.

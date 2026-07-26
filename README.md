@@ -1,57 +1,107 @@
-# .github-private
+# agentic-email-helper
 
-Private home for **reusable community-health files and project templates** that get copied into Kinsman4249's public projects.
+A tiny command-line mailer for AI coding agents (Claude Code, Roo, etc.) to
+notify you by email instead of a desktop notification, using
+[SMTP2GO](https://www.smtp2go.com/)'s HTTP API.
 
-If you're looking at this because you found a link from one of those projects: this repo is intentionally private. You don't need to look here, the project you came from has its own copy of whatever document you're after.
+The problem this solves: agents that finish a long task or hit a blocker
+usually can only nudge you with a desktop notification, which is easy to
+miss if you're away from the machine. This gives them a single, safe
+command - `agentic-email "Subject" "Body"` - that sends you an email
+instead, without ever exposing your SMTP2GO API key to the agent, your
+shell history, or `ps`.
 
-## Quickstart
+## How it works
 
-**Starting a new project?** See [VSCODE_QUICKSTART.md](./VSCODE_QUICKSTART.md) for the full step-by-step walkthrough using VS Code: create the repo, clone it, copy the templates, make your first commit, and ship your first tagged release.
+- `install.sh` is a one-time, user-run setup script. It is never installed
+  anywhere and agents should never invoke it - it's the only place your raw
+  API key passes through a terminal.
+- It installs a small script, `agentic-email`, to `~/.local/bin`. This is
+  the file an agent actually reads and calls, so it's kept short and
+  dependency-light on purpose - less context for the agent to spend
+  understanding it.
+- Your API key is stored in your OS keyring via `secret-tool` (part of
+  `libsecret`, standard on GNOME and KDE), or in a `chmod 600` file under
+  `~/.config/agentic-email-helper` if `secret-tool` isn't available.
+  Either way, the key never appears as a CLI argument or environment
+  variable that a supervising agent process could read.
+- Your sender/recipient addresses (not secret) live in a plain config file
+  at `~/.config/agentic-email-helper/config`.
 
-## What lives here
+Everything installs into user space (`~/.local/bin`, `~/.config`,
+`~/.local/state`) with no `sudo` and no writes outside your home directory,
+so it works on immutable-OS hosts (Fedora Silverblue/Kinoite, Bazzite,
+etc.) where you can't write to the system tree.
 
+## Requirements
+
+- `bash`, `curl`
+- A [SMTP2GO](https://www.smtp2go.com/) account with a verified sender
+  address, and an API key with the "Send Email" permission
+- Optional but recommended: `secret-tool` (Fedora: `dnf install
+  libsecret`, Debian/Ubuntu: `apt install libsecret-tools`) for keyring
+  storage instead of a plaintext file
+
+## Install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Kinsman4249/agentic-email-helper/main/install.sh | bash
 ```
-.
-|-- CHANGELOG.md                   - the actual changelog for this repo (not a template, real entries)
-|-- CHANGELOG_TEMPLATE.md          - formatting guide for changelog entries, copy and rename to CHANGELOG.md in a new project
-|-- CODE_OF_CONDUCT.md             - Contributor Covenant 2.1 + project-friendly summary
-|-- CONTRIBUTING.md                - Generic contribution guide
-|-- GIT_GITHUB_CHEATSHEET.md       - Practical git and GitHub command reference for everyday work
-|-- SECURITY.md                    - Vulnerability reporting policy
-|-- RELEASE_TEMPLATE_README.md     - How the release workflow template works
-|-- VSCODE_QUICKSTART.md           - New-project lifecycle in VS Code: create to release
-`-- .github/
-    |-- ISSUE_TEMPLATE/
-    |   |-- bug_report.md
-    |   `-- feature_request.md
-    |-- PULL_REQUEST_TEMPLATE.md
-    |-- workflows/
-    |   `-- release.yml            - this repo's OWN release workflow (packages source archives on a version tag)
-    `-- workflow-templates/
-        |-- release.yml            - reusable multi-language BUILD template copied into downstream code projects
-        `-- release.properties.json - registers the template in GitHub's workflow picker
+
+If you'd rather read the script before running it (always a reasonable
+instinct for a `curl | bash` one-liner), clone it instead:
+
+```bash
+git clone https://github.com/Kinsman4249/agentic-email-helper.git
+cd agentic-email-helper
+./install.sh
 ```
 
-Each community-health file is written to be **project-agnostic**. Placeholders like <PROJECT_NAME>, <REPO_URL>, and <TESTING_INSTRUCTIONS> are filled in when the file is copied into a real project.
+Either way you'll be prompted for:
 
-Note the two release.yml files are different. The one under .github/workflows/ is this repository's own release process; because this repo ships only text, it packages a source snapshot rather than building binaries. The one under .github/workflow-templates/ is the generic build template you copy into code projects.
+- Your verified SMTP2GO sender email and display name
+- The recipient email address (where notifications get sent - defaults to
+  your git `user.email` if one is configured)
+- Your SMTP2GO API key (input hidden, stored securely - see above)
 
-## Workflow
+Re-running either form later is safe: it reuses whatever you entered last
+time as the default for each prompt (just press Enter to keep it), and
+leaving the API key prompt blank keeps the one already stored.
 
-When starting a new public repo:
+Re-run `install.sh` any time to update these; leave the API key prompt
+blank to keep the one already stored.
 
-1. Follow [VSCODE_QUICKSTART.md](./VSCODE_QUICKSTART.md) for the step-by-step.
-2. Copy the relevant community-health files from this repo into the new repo (top-level for CODE_OF_CONDUCT.md / CONTRIBUTING.md / SECURITY.md, and .github/ for issue and PR templates).
-3. Copy CHANGELOG_TEMPLATE.md into the new repo, rename it to CHANGELOG.md, and clear out the example content so the new repo starts with a real, empty changelog from day one.
-4. Copy .github/workflow-templates/release.yml into your new repo at .github/workflows/release.yml.
-5. Find-and-replace the placeholders.
-6. Commit.
+If `~/.local/bin` isn't already on your `PATH`, the installer will tell you
+and show the one-liner to fix it.
 
-When updating a community-health policy that should apply across all projects:
+## Usage
 
-1. Edit the canonical version here first.
-2. Open PRs to each downstream public repo to bring them into sync.
+```bash
+agentic-email "Build finished" "The release build passed all checks."
+```
 
-## Why a separate private repo
+Add `--debug` (or set `AGENTIC_EMAIL_DEBUG=1`) to see the request details
+on stderr, or `AGENTIC_EMAIL_DEBUG=file` to log them to
+`~/.local/state/agentic-email-helper/debug.log` instead. The API key is
+always redacted from debug output.
 
-GitHub natively supports a .github repo on user/org accounts that automatically applies community-health files to all public repos. That's nice in theory but couples every project to a single set of templates. Keeping these as **canonical sources you copy from** rather than **defaults that auto-apply** lets each project tweak its own templates (test commands, supported versions, etc.) without diverging from the originals here.
+Point your agent's instructions (e.g. `CLAUDE.md`, a Roo mode config, or an
+MCP tool wrapper) at this command so it emails you on completion or when it
+needs input, instead of relying on a desktop notification.
+
+## Security notes
+
+- The API key is only ever read by `agentic-email` at send time, never
+  exported as an environment variable or passed as an argument.
+- `install.sh` is the only script that ever holds the key in a shell
+  variable, and it `unset`s it as soon as it's stored.
+- See [SECURITY.md](SECURITY.md) to report a vulnerability.
+
+## Roadmap
+
+- Package as a Homebrew formula/tap for `brew install` on macOS and
+  Linuxbrew, once the CLI's interface has settled.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).

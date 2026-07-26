@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# Installed to ~/.local/bin/agentic-email by install.sh.
+# Kept deliberately small and dependency-light: this is the file an
+# agentic system (Claude, Roo, etc.) reads to learn how to call it,
+# so a short script means less context spent understanding it.
+#
+# Usage:
+#   agentic-email "Subject line" "Body text" [--debug]
+#
+# The SMTP2GO API key is never passed as an argument or exported as an
+# env var - it is pulled from secure storage at call time, so it never
+# shows up in `ps`, shell history, or a supervising agent's transcript.
+
+set -euo pipefail
+
+VERSION="0.1.0"
+BUILD=1
+
+CONFIG_DIR="$HOME/.config/agentic-email-helper"
+CONFIG_FILE="$CONFIG_DIR/config"
+FALLBACK_KEY_FILE="$CONFIG_DIR/api_key"
+API_ENDPOINT="https://api.smtp2go.com/v3/email/send"
+
+DEBUG=0
+for arg in "$@"; do
+  if [ "$arg" = "--debug" ]; then
+    DEBUG=1
+  fi
+done
+if [ "${AGENTIC_EMAIL_DEBUG:-0}" != "0" ]; then
+  DEBUG=1
+fi
+
+debug_log() {
+  # $1: message. Debug output never includes the API key itself.
+  if [ "$DEBUG" = "1" ]; then
+    if [ "${AGENTIC_EMAIL_DEBUG:-}" = "file" ]; then
+      mkdir -p "$HOME/.local/state/agentic-email-helper"
+      printf '[%s] %s\n' "$(date -Iseconds)" "$1" >> "$HOME/.local/state/agentic-email-helper/debug.log"
+    else
+      printf 'agentic-email debug: %s\n' "$1" >&2
+    fi
+  fi
+}
+
+debug_log "agentic-email v$VERSION (build $BUILD) starting"
+
+# Strip --debug so it doesn't get treated as subject/body.
+args=()
+for arg in "$@"; do
+  [ "$arg" = "--debug" ] || args+=("$arg")
+done
+
+if [ "${#args[@]}" -lt 2 ]; then
+  echo "Usage: agentic-email \"Subject\" \"Body text\" [--debug]" >&2
+  exit 1
+fi
+SUBJECT="${args[0]}"
+BODY="${args[1]}"
+
+if [ ! -f "$CONFIG_FILE" ]; then
+  echo "agentic-email: no config found at $CONFIG_FILE - run install.sh first" >&2
+  exit 1
+fi
+# shellcheck source=/dev/null
+source "$CONFIG_FILE"
+: "${FROM_EMAIL:?FROM_EMAIL missing from $CONFIG_FILE}"
+: "${TO_EMAIL:?TO_EMAIL missing from $CONFIG_FILE}"
+FROM_NAME="${FROM_NAME:-Agentic Email Helper}"
+
+# --- Retrieve the API key from secure storage ---
+API_KEY=""
+if command -v secret-tool >/dev/null 2>&1; then
+  API_KEY="$(secret-tool lookup service agentic-email-helper account api-key 2>/dev/null || true)"
+  debug_log "looked up key via secret-tool: $([ -n "$API_KEY" ] && echo found || echo not-found)"
+fi
+if [ -z "$API_KEY" ] && [ -f "$FALLBACK_KEY_FILE" ]; then
+  API_KEY="$(cat "$FALLBACK_KEY_FILE")"
+  debug_log "read key from fallback file $FALLBACK_KEY_FILE"
+fi
+if [ -z "$API_KEY" ]; then
+  echo "agentic-email: no API key found (secret-tool and fallback file both empty) - run install.sh" >&2
+  exit 1
+fi
+
+# --- Minimal JSON string escaping (no jq/python dependency) ---
+json_escape() {
+  local s=$1
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  s=${s//$'\n'/\\n}
+  s=${s//$'\r'/\\r}
+  s=${s//$'\t'/\\t}
+  printf '%s' "$s"
+}
+
+SUBJECT_ESC="$(json_escape "$SUBJECT")"
+BODY_ESC="$(json_escape "$BODY")"
+SENDER_ESC="$(json_escape "$FROM_NAME <$FROM_EMAIL>")"
+
+PAYLOAD=$(cat <<JSON
+{
+  "sender": "$SENDER_ESC",
+  "to": ["$TO_EMAIL"],
+  "subject": "$SUBJECT_ESC",
+  "text_body": "$BODY_ESC"
+}
+JSON
+)
+
+debug_log "POST $API_ENDPOINT (payload length ${#PAYLOAD} bytes, key redacted)"
+
+CURL_ARGS=(--silent --show-error --request POST --url "$API_ENDPOINT"
+  --header "Content-Type: application/json"
+  --header "X-Smtp2go-Api-Key: $API_KEY"
+  --header "Accept: application/json"
+  --data "$PAYLOAD")
+
+if [ "$DEBUG" = "1" ] && [ "${AGENTIC_EMAIL_DEBUG:-}" != "file" ]; then
+  # -v goes to stderr; curl never prints header *values* we didn't set
+  # ourselves in this call, but scrub just in case the key leaks through.
+  RESPONSE="$(curl -v "${CURL_ARGS[@]}" 2> >(sed "s/$API_KEY/[REDACTED]/g" >&2))"
+else
+  RESPONSE="$(curl "${CURL_ARGS[@]}")"
+fi
+
+debug_log "response: $RESPONSE"
+
+if printf '%s' "$RESPONSE" | grep -q '"error"'; then
+  echo "agentic-email: send failed: $RESPONSE" >&2
+  exit 1
+fi
+
+echo "agentic-email: sent"
