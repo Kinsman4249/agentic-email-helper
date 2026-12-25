@@ -10,10 +10,12 @@
    `agentic-email` is installed, sends a concise subject and body, reports
    failures and the `--debug` options, and keeps the boundaries: the agent never
    invokes `install.sh` for the user and never reads, passes, or exports the
-   SMTP2GO API key. README now documents exposing this repo as a skill by
-   symlinking its directory into a skills tree; edits through the link resolve
-   to this repo, so its git history owns them rather than the enclosing skills
-   repo.
+   SMTP2GO API key. README now documents cloning this repo directly as a
+   directory under a skills root; skill loaders find the real directory and
+   `SKILL.md`. When nested inside an enclosing repo, that repo ignores the whole
+   clone, so edits here belong to this repo's git history rather than the
+   enclosing skills repo. DSH's claude-compat loader requires a real directory
+   entry, so the skill is nested at `.claude/skills/agentic-email-helper`.
 
 ### v1.0.1 patch: stdin/terminal handling fix
 

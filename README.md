@@ -94,15 +94,17 @@ needs input, instead of relying on a desktop notification.
 `SKILL.md` at the repo root turns this project into a Claude Code / DeepSeek
 Harness skill. It covers checking for the installed CLI, sending a concise
 subject and body, handling failures, and never invoking `install.sh` or handling
-the API key. Expose this repository directory as a skill by symlinking it into
-the skills tree:
+the API key. Place or clone this repository as a directory under a skills root,
+for example:
 
 ```bash
-ln -s /path/to/agentic-email-helper ~/.claude/skills/agentic-email-helper
+git clone https://github.com/Kinsman4249/agentic-email-helper.git ~/.claude/skills/agentic-email-helper
 ```
 
-Updates made through that symlink resolve to this repository, so they belong to
-this repo's git history, not the skills directory's repository.
+Skill loaders find the real directory and its `SKILL.md`. When this repo is
+nested inside another repository (for example a skills backup repo), the
+enclosing repo ignores this whole clone; edits inside it belong to this repo's
+git history, not the enclosing repo's.
 
 ## Security notes
 
