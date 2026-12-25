@@ -20,11 +20,13 @@ shell history, or `ps`.
   the file an agent actually reads and calls, so it's kept short and
   dependency-light on purpose - less context for the agent to spend
   understanding it.
-- Your API key is stored in your OS keyring via `secret-tool` (part of
-  `libsecret`, standard on GNOME and KDE), or in a `chmod 600` file under
-  `~/.config/agentic-email-helper` if `secret-tool` isn't available.
-  Either way, the key never appears as a CLI argument or environment
-  variable that a supervising agent process could read.
+- Your API key is stored in secure storage: on macOS the built-in `security`
+  command writes it to the login Keychain; on Linux `secret-tool` (part of
+  `libsecret`, standard on GNOME and KDE) stores it in the OS keyring when
+  available. Either falls back to a `chmod 600` file under
+  `~/.config/agentic-email-helper` when no keyring tool is present. The CLI
+  reads it at send time, so the key never appears as a CLI argument or
+  environment variable that a supervising agent process could read.
 - Your sender/recipient addresses (not secret) live in a plain config file
   at `~/.config/agentic-email-helper/config`.
 
@@ -38,7 +40,8 @@ etc.) where you can't write to the system tree.
 - `bash`, `curl`
 - A [SMTP2GO](https://www.smtp2go.com/) account with a verified sender
   address, and an API key with the "Send Email" permission
-- Optional but recommended: `secret-tool` (Fedora: `dnf install
+- Secure key storage: macOS uses the built-in `security` command and login
+  Keychain. On Linux, `secret-tool` is recommended (Fedora: `dnf install
   libsecret`, Debian/Ubuntu: `apt install libsecret-tools`) for keyring
   storage instead of a plaintext file
 
@@ -84,6 +87,9 @@ Add `--debug` (or set `AGENTIC_EMAIL_DEBUG=1`) to see the request details
 on stderr, or `AGENTIC_EMAIL_DEBUG=file` to log them to
 `~/.local/state/agentic-email-helper/debug.log` instead. The API key is
 always redacted from debug output.
+
+The sender display name is sent as a quoted RFC 5322 display-name, so names
+with brackets or commas are accepted by SMTP2GO.
 
 Point your agent's instructions (e.g. `CLAUDE.md`, a Roo mode config, or an
 MCP tool wrapper) at this command so it emails you on completion or when it

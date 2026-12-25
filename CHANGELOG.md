@@ -2,6 +2,23 @@
 
 ## Change history
 
+### macOS Keychain support (2026-12-25)
+
+1. `bin/agentic-email` and `install.sh` now support the macOS login Keychain
+   through the built-in `security` command. The installer stores the SMTP2GO
+   API key as generic password service `agentic-email-helper`, account
+   `api-key`, label `SMTP2GO API key (agentic-email-helper)`; the CLI reads it
+   with `security find-generic-password` at send time. Linux keeps the
+   `secret-tool` keyring path and both platforms keep the chmod 600 fallback
+   file when no keyring tool exists. README updated for the macOS storage and
+   requirements.
+2. Quoted the sender display name as an RFC 5322 quoted-string before JSON
+   escaping, so names with brackets or commas (such as `Mac Studio
+   [ethanantonio.com]`) pass SMTP2GO validation. Verified a real send through
+   the installed `agentic-email` CLI: the key was read from the macOS Keychain,
+   sender `mac_agent@ethanantonio.com`, recipient `info@ethanantonio.com`, and
+   the CLI printed `agentic-email: sent`.
+
 ### Agent skill (2026-12-25)
 
 1. Added `SKILL.md` at the repo root, with `name: agentic-email-helper`, a

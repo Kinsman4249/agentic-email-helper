@@ -51,16 +51,19 @@ fi
 
 mkdir -p "$BIN_DIR" "$CONFIG_DIR"
 
+HAVE_KEYCHAIN=0
 HAVE_SECRET_TOOL=0
-if command -v secret-tool >/dev/null 2>&1; then
+if command -v security >/dev/null 2>&1; then
+  HAVE_KEYCHAIN=1
+  echo "Found macOS Keychain (security) - the API key will be stored there."
+elif command -v secret-tool >/dev/null 2>&1; then
   HAVE_SECRET_TOOL=1
   echo "Found secret-tool - the API key will be stored in your OS keyring."
 else
-  echo "secret-tool not found - falling back to a chmod 600 file under"
+  echo "security and secret-tool not found - falling back to a chmod 600 file under"
   echo "$CONFIG_DIR (plaintext on disk, protected only by file permissions)."
-  echo "To use the keyring instead, install libsecret's tools package"
-  echo "(e.g. 'libsecret-tools' / 'libsecret' depending on your distro)"
-  echo "and re-run this installer."
+  echo "On macOS, security is built in. On Linux, install libsecret's tools"
+  echo "package (e.g. 'libsecret-tools' / 'libsecret') and re-run this installer."
 fi
 echo
 
@@ -95,7 +98,15 @@ echo
 read -r -s -p "SMTP2GO API key (input hidden, leave blank to keep existing): " API_KEY < /dev/tty
 echo
 if [ -n "$API_KEY" ]; then
-  if [ "$HAVE_SECRET_TOOL" = "1" ]; then
+  if [ "$HAVE_KEYCHAIN" = "1" ]; then
+    security add-generic-password -U \
+      -s agentic-email-helper -a api-key \
+      -l "SMTP2GO API key (agentic-email-helper)" \
+      -w "$API_KEY" >/dev/null
+    echo "Stored API key in the macOS Keychain."
+    # Clean up any stale fallback copy so there's only one source of truth.
+    rm -f "$FALLBACK_KEY_FILE"
+  elif [ "$HAVE_SECRET_TOOL" = "1" ]; then
     printf '%s' "$API_KEY" | secret-tool store \
       --label="SMTP2GO API key (agentic-email-helper)" \
       service agentic-email-helper account api-key

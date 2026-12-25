@@ -70,7 +70,13 @@ FROM_NAME="${FROM_NAME:-Agentic Email Helper}"
 
 # --- Retrieve the API key from secure storage ---
 API_KEY=""
-if command -v secret-tool >/dev/null 2>&1; then
+# macOS stores the key in the login Keychain, read with the built-in security
+# command. Linux uses secret-tool from libsecret when it is available.
+if command -v security >/dev/null 2>&1; then
+  API_KEY="$(security find-generic-password -s agentic-email-helper -a api-key -w 2>/dev/null || true)"
+  debug_log "looked up key via macOS Keychain: $([ -n "$API_KEY" ] && echo found || echo not-found)"
+fi
+if [ -z "$API_KEY" ] && command -v secret-tool >/dev/null 2>&1; then
   API_KEY="$(secret-tool lookup service agentic-email-helper account api-key 2>/dev/null || true)"
   debug_log "looked up key via secret-tool: $([ -n "$API_KEY" ] && echo found || echo not-found)"
 fi
@@ -79,7 +85,7 @@ if [ -z "$API_KEY" ] && [ -f "$FALLBACK_KEY_FILE" ]; then
   debug_log "read key from fallback file $FALLBACK_KEY_FILE"
 fi
 if [ -z "$API_KEY" ]; then
-  echo "agentic-email: no API key found (secret-tool and fallback file both empty) - run install.sh" >&2
+  echo "agentic-email: no API key found (Keychain, secret-tool, and fallback file all empty) - run install.sh" >&2
   exit 1
 fi
 
@@ -96,7 +102,11 @@ json_escape() {
 
 SUBJECT_ESC="$(json_escape "$SUBJECT")"
 BODY_ESC="$(json_escape "$BODY")"
-SENDER_ESC="$(json_escape "$FROM_NAME <$FROM_EMAIL>")"
+# RFC 5322 display names containing brackets or commas must be a quoted-string.
+# Quote the display name and escape embedded backslashes/quotes before JSON
+# escaping the whole sender value.
+DISPLAY_NAME_RFC="$(printf '%s' "$FROM_NAME" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+SENDER_ESC="$(json_escape "\"$DISPLAY_NAME_RFC\" <$FROM_EMAIL>")"
 
 PAYLOAD=$(cat <<JSON
 {

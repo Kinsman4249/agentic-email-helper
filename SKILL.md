@@ -19,8 +19,9 @@ the user configured with `install.sh`.
   from this skill: it prompts on `/dev/tty` for the SMTP2GO API key and is the
   only place the raw key passes through the terminal.
 - Do not read, print, pass, or export the API key. `agentic-email` retrieves it
-  at send time from the OS keyring via `secret-tool`, or from the chmod 600
-  fallback file `~/.config/agentic-email-helper/api_key`. The config at
+  at send time from the macOS Keychain via `security` on macOS, from the OS
+  keyring via `secret-tool` on Linux, or from the chmod 600 fallback file
+  `~/.config/agentic-email-helper/api_key`. The config at
   `~/.config/agentic-email-helper/config` holds only sender/recipient addresses.
 - If the CLI reports missing config or key, tell the user to run `install.sh`;
   do not try to repair credentials yourself.
