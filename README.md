@@ -89,6 +89,21 @@ Point your agent's instructions (e.g. `CLAUDE.md`, a Roo mode config, or an
 MCP tool wrapper) at this command so it emails you on completion or when it
 needs input, instead of relying on a desktop notification.
 
+## Agent skill
+
+`SKILL.md` at the repo root turns this project into a Claude Code / DeepSeek
+Harness skill. It covers checking for the installed CLI, sending a concise
+subject and body, handling failures, and never invoking `install.sh` or handling
+the API key. Expose this repository directory as a skill by symlinking it into
+the skills tree:
+
+```bash
+ln -s /path/to/agentic-email-helper ~/.claude/skills/agentic-email-helper
+```
+
+Updates made through that symlink resolve to this repository, so they belong to
+this repo's git history, not the skills directory's repository.
+
 ## Security notes
 
 - The API key is only ever read by `agentic-email` at send time, never

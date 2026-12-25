@@ -2,6 +2,19 @@
 
 ## Change history
 
+### Agent skill (2026-12-25)
+
+1. Added `SKILL.md` at the repo root, with `name: agentic-email-helper`, a
+   description for skill discovery, and instructions for notifying the user by
+   email when a long task finishes or hits a blocker. The skill checks that
+   `agentic-email` is installed, sends a concise subject and body, reports
+   failures and the `--debug` options, and keeps the boundaries: the agent never
+   invokes `install.sh` for the user and never reads, passes, or exports the
+   SMTP2GO API key. README now documents exposing this repo as a skill by
+   symlinking its directory into a skills tree; edits through the link resolve
+   to this repo, so its git history owns them rather than the enclosing skills
+   repo.
+
 ### v1.0.1 patch: stdin/terminal handling fix
 
 1. Fixed `install.sh` to work correctly when piped via `curl | bash` by explicitly redirecting all `read` prompts from `/dev/tty` instead of relying on stdin. Added an early validation that `/dev/tty` is readable and available (a controlling terminal must exist); if not, the script now exits with a clear error message and instructions to download and run the script directly instead. This ensures the installer can be used both via the one-liner (`curl | bash`) and via direct invocation on a cloned repository, without silent failures or input hangs when piped.
