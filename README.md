@@ -97,20 +97,20 @@ needs input, instead of relying on a desktop notification.
 
 ## Agent skill
 
-`SKILL.md` at the repo root turns this project into a Claude Code / DeepSeek
-Harness skill. It covers checking for the installed CLI, sending a concise
-subject and body, handling failures, and never invoking `install.sh` or handling
-the API key. Place or clone this repository as a directory under a skills root,
-for example:
+`SKILL.md` at the repo root turns this project into a Claude Code, Kilo, and
+DeepSeek Harness skill. It covers checking for the installed CLI, sending a
+concise subject and body, handling failures, and never invoking `install.sh` or
+handling the API key. Link this repo as a per-skill directory under the active
+harness root, for example:
 
 ```bash
-git clone https://github.com/Kinsman4249/agentic-email-helper.git ~/.claude/skills/agentic-email-helper
+ln -s ~/github/agentic-email-helper ~/.dsh/skills/agentic-email-helper
 ```
 
-Skill loaders find the real directory and its `SKILL.md`. When this repo is
-nested inside another repository (for example a skills backup repo), the
-enclosing repo ignores this whole clone; edits inside it belong to this repo's
-git history, not the enclosing repo's.
+Use `~/.claude/skills/agentic-email-helper` for Claude Code or
+`~/.config/kilo/skills/agentic-email-helper` for Kilo. Skill loaders find the
+symlinked directory and its `SKILL.md`. The bootstrap repo no longer nests this
+clone; edits belong to this repo's git history.
 
 ## Security notes
 

@@ -2,6 +2,14 @@
 
 ## Change history
 
+### Standalone skill repo (2026-12-25)
+
+1. Added `AGENTS.md` with the harness link targets, commands, and boundaries.
+2. Updated the README to link this repo as a per-skill directory under the
+   active harness root instead of nesting it in an enclosing skills repo.
+   DeepSeek Harness uses its native `~/.dsh/skills` root; the Claude bridge is
+   no longer required.
+
 ### macOS Keychain support (2026-12-25)
 
 1. `bin/agentic-email` and `install.sh` now support the macOS login Keychain
@@ -31,8 +39,8 @@
    directory under a skills root; skill loaders find the real directory and
    `SKILL.md`. When nested inside an enclosing repo, that repo ignores the whole
    clone, so edits here belong to this repo's git history rather than the
-   enclosing skills repo. DSH's claude-compat loader requires a real directory
-   entry, so the skill is nested at `.claude/skills/agentic-email-helper`.
+   enclosing skills repo. At the time, the skill was nested at
+   `.claude/skills/agentic-email-helper`.
 
 ### v1.0.1 patch: stdin/terminal handling fix
 
