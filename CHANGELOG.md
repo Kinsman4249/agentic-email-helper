@@ -1,46 +1,52 @@
 # Changelog
 
+## [Unreleased]
+
+## [1.1.0] - 2026-12-27
+
+### Added
+
+- `AGENTS.md` with the harness link targets, commands, and boundaries.
+- macOS login Keychain support through the built-in `security` command in
+  `bin/agentic-email` and `install.sh`. The installer stores the SMTP2GO API key
+  as generic password service `agentic-email-helper`, account `api-key`, label
+  `SMTP2GO API key (agentic-email-helper)`; the CLI reads it with
+  `security find-generic-password` at send time. Linux keeps the `secret-tool`
+  keyring path and both platforms keep the chmod 600 fallback file when no
+  keyring tool exists.
+- `SKILL.md` at the repo root, with `name: agentic-email-helper`, a
+  description for skill discovery, and instructions for notifying the user by
+  email when a long task finishes or hits a blocker. The skill checks that
+  `agentic-email` is installed, sends a concise subject and body, reports
+  failures and the `--debug` options, and keeps the boundaries: the agent never
+  invokes `install.sh` for the user and never reads, passes, or exports the
+  SMTP2GO API key.
+
+### Changed
+
+- README links this repo as a per-skill directory under the active
+  harness root instead of nesting it in an enclosing skills repo. DeepSeek
+  Harness uses its native `~/.dsh/skills` root; the Claude bridge is no longer
+  required.
+- README was updated for the macOS storage and requirements.
+- README documents cloning this repo directly as a directory under a
+  skills root; skill loaders find the real directory and `SKILL.md`. When nested
+  inside an enclosing repo, that repo ignores the whole clone, so edits here
+  belong to this repo's git history rather than the enclosing skills repo. At
+  the time, the skill was nested at `.claude/skills/agentic-email-helper`.
+
+### Fixed
+
+- the sender display name was quoted as an RFC 5322 quoted-string before
+  JSON escaping, so names with brackets or commas (such as
+  `Mac Studio [ethanantonio.com]`) pass SMTP2GO validation. Verified a real send
+  through the installed `agentic-email` CLI: the key was read from the macOS
+  Keychain, sender `mac_agent@ethanantonio.com`, recipient
+  `info@ethanantonio.com`, and the CLI printed `agentic-email: sent`.
+
+## [1.0.1]
+
 ## Change history
-
-### Standalone skill repo (2026-12-25)
-
-1. Added `AGENTS.md` with the harness link targets, commands, and boundaries.
-2. Updated the README to link this repo as a per-skill directory under the
-   active harness root instead of nesting it in an enclosing skills repo.
-   DeepSeek Harness uses its native `~/.dsh/skills` root; the Claude bridge is
-   no longer required.
-
-### macOS Keychain support (2026-12-25)
-
-1. `bin/agentic-email` and `install.sh` now support the macOS login Keychain
-   through the built-in `security` command. The installer stores the SMTP2GO
-   API key as generic password service `agentic-email-helper`, account
-   `api-key`, label `SMTP2GO API key (agentic-email-helper)`; the CLI reads it
-   with `security find-generic-password` at send time. Linux keeps the
-   `secret-tool` keyring path and both platforms keep the chmod 600 fallback
-   file when no keyring tool exists. README updated for the macOS storage and
-   requirements.
-2. Quoted the sender display name as an RFC 5322 quoted-string before JSON
-   escaping, so names with brackets or commas (such as `Mac Studio
-   [ethanantonio.com]`) pass SMTP2GO validation. Verified a real send through
-   the installed `agentic-email` CLI: the key was read from the macOS Keychain,
-   sender `mac_agent@ethanantonio.com`, recipient `info@ethanantonio.com`, and
-   the CLI printed `agentic-email: sent`.
-
-### Agent skill (2026-12-25)
-
-1. Added `SKILL.md` at the repo root, with `name: agentic-email-helper`, a
-   description for skill discovery, and instructions for notifying the user by
-   email when a long task finishes or hits a blocker. The skill checks that
-   `agentic-email` is installed, sends a concise subject and body, reports
-   failures and the `--debug` options, and keeps the boundaries: the agent never
-   invokes `install.sh` for the user and never reads, passes, or exports the
-   SMTP2GO API key. README now documents cloning this repo directly as a
-   directory under a skills root; skill loaders find the real directory and
-   `SKILL.md`. When nested inside an enclosing repo, that repo ignores the whole
-   clone, so edits here belong to this repo's git history rather than the
-   enclosing skills repo. At the time, the skill was nested at
-   `.claude/skills/agentic-email-helper`.
 
 ### v1.0.1 patch: stdin/terminal handling fix
 
